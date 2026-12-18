@@ -15,6 +15,9 @@ class AlarmReceiver : BroadcastReceiver() {
                     prefs.isMonitoringActive = true
                     prefs.appendLog("Scheduled wake-up triggered -> listening for WhatsApp")
                     ScheduleManager.requestServiceWake(context)
+                    if (prefs.notifyOnWake) {
+                        NotificationHelper.showWakeUpNotification(context)
+                    }
                 }
                 ScheduleManager.scheduleAll(context)
             }
@@ -22,6 +25,7 @@ class AlarmReceiver : BroadcastReceiver() {
             ScheduleManager.ACTION_SLEEP_MONITOR -> {
                 prefs.isMonitoringActive = false
                 prefs.isManualWake = false
+                prefs.discoveryUntilMs = 0L
                 prefs.appendLog("Cutoff time reached -> going back to sleep")
                 WhatsAppWatcherService.activeInstance?.goToSleep()
                 ScheduleManager.scheduleAll(context)

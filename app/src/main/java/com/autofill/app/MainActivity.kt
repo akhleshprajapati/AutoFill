@@ -9,10 +9,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -21,7 +24,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.CoroutineScope
@@ -35,35 +40,51 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private val roomCheckboxes = mutableMapOf<String, CheckBox>()
+    private var isBindingUi = false
 
+    // Shell & Tabs
+    private lateinit var tvHeaderSubtitle: TextView
+    private lateinit var mainScrollView: ScrollView
+    private lateinit var bottomNav: BottomNavigationView
+    private lateinit var tabHome: LinearLayout
+    private lateinit var tabProfile: LinearLayout
+    private lateinit var tabSettings: LinearLayout
+
+    // Home Tab
+    private lateinit var cardPermWarning: MaterialCardView
+    private lateinit var tvPermWarningText: TextView
     private lateinit var tvStatusBadge: TextView
     private lateinit var tvStatusDetails: TextView
-    private lateinit var tvPermStatus: TextView
+    private lateinit var btnSkipToggle: MaterialButton
+    private lateinit var spHomeSat: Spinner
+    private lateinit var spHomeSun: Spinner
     private lateinit var tvLogs: TextView
-    private lateinit var btnToggleWakeNow: MaterialButton
 
-    private lateinit var etTargetGroups: EditText
-    private lateinit var etKeywordFilter: EditText
-    private lateinit var swMasterEnabled: MaterialSwitch
-    private lateinit var swAutoSleepAfterSubmit: MaterialSwitch
-    private lateinit var btnWakeTime: MaterialButton
-    private lateinit var btnSleepTime: MaterialButton
-
-    private lateinit var swCheckInEnabled: MaterialSwitch
-    private lateinit var spCheckInDay: Spinner
-    private lateinit var btnCheckInTime: MaterialButton
-
+    // Profile Tab
     private lateinit var etFullName: EditText
     private lateinit var etCollegeName: EditText
-    private lateinit var spSatAvail: Spinner
-    private lateinit var spSunAvail: Spinner
     private lateinit var spBackground: Spinner
     private lateinit var etYear: EditText
     private lateinit var etContact: EditText
     private lateinit var etComments: EditText
     private lateinit var etOtherRoom: EditText
-    private lateinit var etTestUrl: EditText
 
+    // Settings Tab
+    private lateinit var etTargetGroups: EditText
+    private lateinit var etKeywordFilter: EditText
+    private lateinit var swMasterEnabled: MaterialSwitch
+    private lateinit var swAutoSleepAfterSubmit: MaterialSwitch
+    private lateinit var swNotifyOnWake: MaterialSwitch
+    private lateinit var btnWakeTime: MaterialButton
+    private lateinit var btnSleepTime: MaterialButton
+    private lateinit var swCheckInEnabled: MaterialSwitch
+    private lateinit var spCheckInDay: Spinner
+    private lateinit var btnCheckInTime: MaterialButton
+    private lateinit var tvPermStatus: TextView
+    private lateinit var btnToggleAdvanced: MaterialButton
+    private lateinit var advancedContainer: MaterialCardView
+    private lateinit var btnToggleWakeNow: MaterialButton
+    private lateinit var etTestUrl: EditText
     private lateinit var dayChips: Map<Int, Chip>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +99,7 @@ class MainActivity : AppCompatActivity() {
         setupListeners()
         requestPostNotificationsIfNeeded()
         ScheduleManager.scheduleAll(this)
+        refreshStatusAndPerms()
     }
 
     override fun onResume() {
@@ -86,32 +108,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle)
+        mainScrollView = findViewById(R.id.mainScrollView)
+        bottomNav = findViewById(R.id.bottomNav)
+        tabHome = findViewById(R.id.tabHome)
+        tabProfile = findViewById(R.id.tabProfile)
+        tabSettings = findViewById(R.id.tabSettings)
+
+        cardPermWarning = findViewById(R.id.cardPermWarning)
+        tvPermWarningText = findViewById(R.id.tvPermWarningText)
         tvStatusBadge = findViewById(R.id.tvStatusBadge)
         tvStatusDetails = findViewById(R.id.tvStatusDetails)
-        tvPermStatus = findViewById(R.id.tvPermStatus)
+        btnSkipToggle = findViewById(R.id.btnSkipToggle)
+        spHomeSat = findViewById(R.id.spHomeSat)
+        spHomeSun = findViewById(R.id.spHomeSun)
         tvLogs = findViewById(R.id.tvLogs)
-        btnToggleWakeNow = findViewById(R.id.btnToggleWakeNow)
-
-        etTargetGroups = findViewById(R.id.etTargetGroups)
-        etKeywordFilter = findViewById(R.id.etKeywordFilter)
-        swMasterEnabled = findViewById(R.id.swMasterEnabled)
-        swAutoSleepAfterSubmit = findViewById(R.id.swAutoSleepAfterSubmit)
-        btnWakeTime = findViewById(R.id.btnWakeTime)
-        btnSleepTime = findViewById(R.id.btnSleepTime)
-
-        swCheckInEnabled = findViewById(R.id.swCheckInEnabled)
-        spCheckInDay = findViewById(R.id.spCheckInDay)
-        btnCheckInTime = findViewById(R.id.btnCheckInTime)
 
         etFullName = findViewById(R.id.etFullName)
         etCollegeName = findViewById(R.id.etCollegeName)
-        spSatAvail = findViewById(R.id.spSatAvail)
-        spSunAvail = findViewById(R.id.spSunAvail)
         spBackground = findViewById(R.id.spBackground)
         etYear = findViewById(R.id.etYear)
         etContact = findViewById(R.id.etContact)
         etComments = findViewById(R.id.etComments)
         etOtherRoom = findViewById(R.id.etOtherRoom)
+
+        etTargetGroups = findViewById(R.id.etTargetGroups)
+        etKeywordFilter = findViewById(R.id.etKeywordFilter)
+        swMasterEnabled = findViewById(R.id.swMasterEnabled)
+        swAutoSleepAfterSubmit = findViewById(R.id.swAutoSleepAfterSubmit)
+        swNotifyOnWake = findViewById(R.id.swNotifyOnWake)
+        btnWakeTime = findViewById(R.id.btnWakeTime)
+        btnSleepTime = findViewById(R.id.btnSleepTime)
+        swCheckInEnabled = findViewById(R.id.swCheckInEnabled)
+        spCheckInDay = findViewById(R.id.spCheckInDay)
+        btnCheckInTime = findViewById(R.id.btnCheckInTime)
+        tvPermStatus = findViewById(R.id.tvPermStatus)
+        btnToggleAdvanced = findViewById(R.id.btnToggleAdvanced)
+        advancedContainer = findViewById(R.id.advancedContainer)
+        btnToggleWakeNow = findViewById(R.id.btnToggleWakeNow)
         etTestUrl = findViewById(R.id.etTestUrl)
 
         dayChips = mapOf(
@@ -129,8 +163,8 @@ class MainActivity : AppCompatActivity() {
         fun makeAdapter(items: List<String>) =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, items)
 
-        spSatAvail.adapter = makeAdapter(Prefs.AVAILABILITY_OPTIONS)
-        spSunAvail.adapter = makeAdapter(Prefs.AVAILABILITY_OPTIONS)
+        spHomeSat.adapter = makeAdapter(Prefs.AVAILABILITY_OPTIONS)
+        spHomeSun.adapter = makeAdapter(Prefs.AVAILABILITY_OPTIONS)
         spBackground.adapter = makeAdapter(Prefs.BACKGROUND_OPTIONS)
         spCheckInDay.adapter = makeAdapter(Prefs.DAY_NAMES)
 
@@ -147,10 +181,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadStateToUi() {
+        isBindingUi = true
+
         etTargetGroups.setText(prefs.targetGroups)
         etKeywordFilter.setText(prefs.keywordFilter)
         swMasterEnabled.isChecked = prefs.masterEnabled
         swAutoSleepAfterSubmit.isChecked = prefs.autoSleepAfterSubmit
+        swNotifyOnWake.isChecked = prefs.notifyOnWake
 
         val active = prefs.activeDays
         dayChips.forEach { (dow, chip) -> chip.isChecked = active.contains(dow) }
@@ -165,8 +202,8 @@ class MainActivity : AppCompatActivity() {
         val p = prefs.loadProfile()
         etFullName.setText(p.fullName)
         etCollegeName.setText(p.collegeName)
-        spSatAvail.setSelection(Prefs.AVAILABILITY_OPTIONS.indexOf(p.satAvailability).coerceAtLeast(0))
-        spSunAvail.setSelection(Prefs.AVAILABILITY_OPTIONS.indexOf(p.sunAvailability).coerceAtLeast(0))
+        spHomeSat.setSelection(Prefs.AVAILABILITY_OPTIONS.indexOf(p.satAvailability).coerceAtLeast(0))
+        spHomeSun.setSelection(Prefs.AVAILABILITY_OPTIONS.indexOf(p.sunAvailability).coerceAtLeast(0))
         spBackground.setSelection(Prefs.BACKGROUND_OPTIONS.indexOf(p.background).coerceAtLeast(0))
         etYear.setText(p.studyingYear)
         etContact.setText(p.contactNumber)
@@ -174,9 +211,155 @@ class MainActivity : AppCompatActivity() {
         etOtherRoom.setText(p.otherRoom)
 
         roomCheckboxes.forEach { (name, cb) -> cb.isChecked = p.rooms.contains(name) }
+
+        isBindingUi = false
     }
 
     private fun setupListeners() {
+        // Bottom Navigation
+        bottomNav.setOnItemSelectedListener { item ->
+            tabHome.visibility = if (item.itemId == R.id.nav_home) View.VISIBLE else View.GONE
+            tabProfile.visibility = if (item.itemId == R.id.nav_profile) View.VISIBLE else View.GONE
+            tabSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
+
+            tvHeaderSubtitle.text = when (item.itemId) {
+                R.id.nav_profile -> "Saved answers used when submitting"
+                R.id.nav_settings -> "Group target, schedule & testing"
+                else -> "Zero-touch WhatsApp form submitter"
+            }
+
+            mainScrollView.scrollTo(0, 0)
+            refreshStatusAndPerms()
+            true
+        }
+
+        // Home: Fix missing permissions shortcut
+        findViewById<MaterialButton>(R.id.btnFixPermsQuick).setOnClickListener {
+            bottomNav.selectedItemId = R.id.nav_settings
+        }
+
+        // Home: Skip / Undo Skip toggle
+        btnSkipToggle.setOnClickListener {
+            if (prefs.skippedDateKey.isNotBlank()) {
+                val restored = ScheduleManager.clearSkip(this)
+                Toast.makeText(this, "Skip removed ($restored restored)", Toast.LENGTH_SHORT).show()
+            } else {
+                val skipped = ScheduleManager.skipUpcomingRun(this)
+                Toast.makeText(this, "Skipped: $skipped", Toast.LENGTH_LONG).show()
+            }
+            refreshStatusAndPerms()
+        }
+
+        // Home: Auto-save Sat/Sun availability
+        val availListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                if (isBindingUi) return
+                val sat = spHomeSat.selectedItem.toString()
+                val sun = spHomeSun.selectedItem.toString()
+                prefs.updateWeekendAvailability(sat, sun)
+                refreshStatusAndPerms()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        spHomeSat.onItemSelectedListener = availListener
+        spHomeSun.onItemSelectedListener = availListener
+
+        // Profile: Save button
+        findViewById<MaterialButton>(R.id.btnSaveProfile).setOnClickListener {
+            saveProfileFromUi()
+            Toast.makeText(this, "Profile saved!", Toast.LENGTH_SHORT).show()
+            refreshStatusAndPerms()
+        }
+
+        // Settings: Save target group & keyword
+        findViewById<MaterialButton>(R.id.btnSaveTarget).setOnClickListener {
+            prefs.targetGroups = etTargetGroups.text.toString()
+            prefs.keywordFilter = etKeywordFilter.text.toString()
+            Toast.makeText(this, "Target saved: ${prefs.targetGroups}", Toast.LENGTH_SHORT).show()
+            refreshStatusAndPerms()
+        }
+
+        // Settings: Auto-save schedule switches & day chips
+        swMasterEnabled.setOnCheckedChangeListener { _, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            prefs.masterEnabled = checked
+            ScheduleManager.scheduleAll(this)
+            refreshStatusAndPerms()
+        }
+
+        swAutoSleepAfterSubmit.setOnCheckedChangeListener { _, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            prefs.autoSleepAfterSubmit = checked
+            ScheduleManager.scheduleAll(this)
+        }
+
+        swNotifyOnWake.setOnCheckedChangeListener { _, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            prefs.notifyOnWake = checked
+        }
+
+        dayChips.values.forEach { chip ->
+            chip.setOnCheckedChangeListener { _, _ ->
+                if (isBindingUi) return@setOnCheckedChangeListener
+                prefs.activeDays = dayChips.filterValues { it.isChecked }.keys
+                ScheduleManager.scheduleAll(this)
+                refreshStatusAndPerms()
+            }
+        }
+
+        btnWakeTime.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                prefs.wakeHour = h
+                prefs.wakeMinute = m
+                btnWakeTime.text = "Wake: ${formatTime(h, m)}"
+                ScheduleManager.scheduleAll(this)
+                refreshStatusAndPerms()
+            }, prefs.wakeHour, prefs.wakeMinute, false).show()
+        }
+
+        btnSleepTime.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                prefs.sleepHour = h
+                prefs.sleepMinute = m
+                btnSleepTime.text = "Sleep: ${formatTime(h, m)}"
+                ScheduleManager.scheduleAll(this)
+                refreshStatusAndPerms()
+            }, prefs.sleepHour, prefs.sleepMinute, false).show()
+        }
+
+        // Settings: Weekly Check-In reminder
+        swCheckInEnabled.setOnCheckedChangeListener { _, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            prefs.checkInEnabled = checked
+            ScheduleManager.scheduleAll(this)
+        }
+
+        spCheckInDay.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                if (isBindingUi) return
+                prefs.checkInDay = pos + 1
+                ScheduleManager.scheduleAll(this)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        btnCheckInTime.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                prefs.checkInHour = h
+                prefs.checkInMinute = m
+                btnCheckInTime.text = formatTime(h, m)
+                ScheduleManager.scheduleAll(this)
+            }, prefs.checkInHour, prefs.checkInMinute, false).show()
+        }
+
+        findViewById<MaterialButton>(R.id.btnTestCheckIn).setOnClickListener {
+            NotificationHelper.showCheckInNotification(this)
+            Toast.makeText(this, "Test reminder sent!", Toast.LENGTH_SHORT).show()
+        }
+
+        // Settings: Permissions buttons
         findViewById<MaterialButton>(R.id.btnNotifAccess).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -193,53 +376,34 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
 
-        btnWakeTime.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                prefs.wakeHour = h
-                prefs.wakeMinute = m
-                btnWakeTime.text = "Wake: ${formatTime(h, m)}"
-            }, prefs.wakeHour, prefs.wakeMinute, false).show()
-        }
-
-        btnSleepTime.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                prefs.sleepHour = h
-                prefs.sleepMinute = m
-                btnSleepTime.text = "Sleep: ${formatTime(h, m)}"
-            }, prefs.sleepHour, prefs.sleepMinute, false).show()
-        }
-
-        btnCheckInTime.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                prefs.checkInHour = h
-                prefs.checkInMinute = m
-                btnCheckInTime.text = formatTime(h, m)
-            }, prefs.checkInHour, prefs.checkInMinute, false).show()
-        }
-
-        findViewById<MaterialButton>(R.id.btnTestCheckIn).setOnClickListener {
-            saveAllSettings(showToast = false)
-            NotificationHelper.showCheckInNotification(this)
-            Toast.makeText(this, "Test reminder sent!", Toast.LENGTH_SHORT).show()
+        // Settings: Collapsible Advanced Tools
+        btnToggleAdvanced.setOnClickListener {
+            val showing = advancedContainer.visibility == View.VISIBLE
+            advancedContainer.visibility = if (showing) View.GONE else View.VISIBLE
+            btnToggleAdvanced.text = if (showing) {
+                "Show Test & Advanced Tools ▾"
+            } else {
+                "Hide Test & Advanced Tools ▴"
+            }
         }
 
         btnToggleWakeNow.setOnClickListener {
-            if (prefs.isManualWake || prefs.isMonitoringActive) {
+            val isAwakeOrDiscovering =
+                prefs.isManualWake || prefs.isMonitoringActive || prefs.isDiscoveryActive()
+            if (isAwakeOrDiscovering) {
                 prefs.isManualWake = false
                 prefs.isMonitoringActive = false
+                prefs.discoveryUntilMs = 0L
                 WhatsAppWatcherService.activeInstance?.goToSleep()
                 prefs.appendLog("Manually put to sleep")
+                Toast.makeText(this, "Put to sleep", Toast.LENGTH_SHORT).show()
             } else {
+                prefs.discoveryUntilMs = 0L
                 prefs.isManualWake = true
                 ScheduleManager.requestServiceWake(this)
                 prefs.appendLog("Manually woken up -> watching now")
+                Toast.makeText(this, "Awake — watching ${prefs.targetGroups}", Toast.LENGTH_SHORT).show()
             }
-            refreshStatusAndPerms()
-        }
-
-        findViewById<MaterialButton>(R.id.btnSkipNext).setOnClickListener {
-            val skipped = ScheduleManager.skipUpcomingRun(this)
-            Toast.makeText(this, "Skipped: $skipped", Toast.LENGTH_LONG).show()
             refreshStatusAndPerms()
         }
 
@@ -249,7 +413,7 @@ class MainActivity : AppCompatActivity() {
             prefs.appendLog("Chat discovery active for 2 minutes")
             Toast.makeText(
                 this,
-                "Listening for 2 min. Wait for any WhatsApp message, then tap Pick Recent Chat.",
+                "Listening for 2 min. Once a WhatsApp message arrives, tap Pick Recent Chat.",
                 Toast.LENGTH_LONG
             ).show()
             refreshStatusAndPerms()
@@ -264,17 +428,17 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("Select WhatsApp Group / Chat")
                     .setItems(chats.toTypedArray()) { _, which ->
                         etTargetGroups.setText(chats[which])
+                        prefs.targetGroups = chats[which]
+                        prefs.discoveryUntilMs = 0L
+                        refreshStatusAndPerms()
+                        Toast.makeText(this, "Target set to ${chats[which]}", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
         }
 
-        findViewById<MaterialButton>(R.id.btnSaveAll).setOnClickListener {
-            saveAllSettings(showToast = true)
-        }
-
         findViewById<MaterialButton>(R.id.btnDryRunTest).setOnClickListener {
-            saveAllSettings(showToast = false)
+            saveProfileFromUi()
             val url = etTestUrl.text.toString().trim()
             if (url.isBlank()) {
                 Toast.makeText(this, "Paste a Google Form link first", Toast.LENGTH_SHORT).show()
@@ -299,23 +463,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveAllSettings(showToast: Boolean) {
-        prefs.targetGroups = etTargetGroups.text.toString()
-        prefs.keywordFilter = etKeywordFilter.text.toString()
-        prefs.masterEnabled = swMasterEnabled.isChecked
-        prefs.autoSleepAfterSubmit = swAutoSleepAfterSubmit.isChecked
-        prefs.activeDays = dayChips.filterValues { it.isChecked }.keys
-
-        prefs.checkInEnabled = swCheckInEnabled.isChecked
-        prefs.checkInDay = spCheckInDay.selectedItemPosition + 1
-
+    private fun saveProfileFromUi() {
         val selectedRooms = roomCheckboxes.filterValues { it.isChecked }.keys
         prefs.saveProfile(
             FormProfile(
                 fullName = etFullName.text.toString(),
                 collegeName = etCollegeName.text.toString(),
-                satAvailability = spSatAvail.selectedItem.toString(),
-                sunAvailability = spSunAvail.selectedItem.toString(),
+                satAvailability = spHomeSat.selectedItem.toString(),
+                sunAvailability = spHomeSun.selectedItem.toString(),
                 background = spBackground.selectedItem.toString(),
                 studyingYear = etYear.text.toString(),
                 rooms = selectedRooms,
@@ -324,39 +479,55 @@ class MainActivity : AppCompatActivity() {
                 comments = etComments.text.toString()
             )
         )
-
-        ScheduleManager.scheduleAll(this)
-        refreshStatusAndPerms()
-        if (showToast) {
-            Toast.makeText(this, "Saved! Next wake: ${ScheduleManager.getNextWakeDisplay(this)}", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun refreshStatusAndPerms() {
-        val isAwake = prefs.isManualWake || prefs.isMonitoringActive || ScheduleManager.isCurrentlyInsideScheduledWindow(prefs)
         val isDiscovering = prefs.isDiscoveryActive()
+        val isAwake = prefs.isManualWake || prefs.isMonitoringActive || ScheduleManager.isCurrentlyInsideScheduledWindow(prefs)
 
         when {
             isDiscovering -> {
                 tvStatusBadge.text = "DISCOVERING CHATS (2 MIN)"
                 tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.amber_warn))
-                btnToggleWakeNow.text = "Sleep Now"
+                btnToggleWakeNow.text = "Stop & Sleep Now"
             }
             isAwake -> {
                 tvStatusBadge.text = "ACTIVE — WATCHING WHATSAPP"
                 tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.emerald_accent))
                 btnToggleWakeNow.text = "Sleep Now"
             }
+            !prefs.masterEnabled -> {
+                tvStatusBadge.text = "PAUSED (SCHEDULE OFF)"
+                tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+                btnToggleWakeNow.text = "Wake Now (Manual Test)"
+            }
             else -> {
-                tvStatusBadge.text = "SLEEPING (ZERO BATTERY)"
+                tvStatusBadge.text = "ARMED & SLEEPING"
                 tvStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.violet_primary))
-                btnToggleWakeNow.text = "Wake Now"
+                btnToggleWakeNow.text = "Wake Now (Manual Test)"
             }
         }
 
-        val skippedInfo = if (prefs.skippedDateKey.isNotBlank()) "\nSkipped date: ${prefs.skippedDateKey}" else ""
-        tvStatusDetails.text =
-            "Target: ${prefs.targetGroups}\nNext wake: ${ScheduleManager.getNextWakeDisplay(this)}$skippedInfo"
+        val p = prefs.loadProfile()
+        val roomCount = p.rooms.size + if (p.otherRoom.isNotBlank()) 1 else 0
+        val skippedInfo = if (prefs.skippedDateKey.isNotBlank()) {
+            "\nSkipped: ${prefs.skippedDateKey}"
+        } else {
+            ""
+        }
+
+        tvStatusDetails.text = buildString {
+            append("Group: ${prefs.targetGroups}")
+            append("\nNext wake: ${ScheduleManager.getNextWakeDisplay(this@MainActivity)}")
+            append("\nProfile: ${p.satAvailability} Sat • ${p.sunAvailability} Sun • $roomCount room(s)")
+            append(skippedInfo)
+        }
+
+        if (prefs.skippedDateKey.isNotBlank()) {
+            btnSkipToggle.text = "Undo Skip (${prefs.skippedDateKey})"
+        } else {
+            btnSkipToggle.text = "Skip Upcoming Run"
+        }
 
         val hasNotifAccess = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
         val hasExactAlarm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -370,6 +541,18 @@ class MainActivity : AppCompatActivity() {
             append(if (hasNotifAccess) "✓ Notification Access   " else "✗ Notification Access   ")
             append(if (hasExactAlarm) "✓ Exact Alarms   " else "✗ Exact Alarms   ")
             append(if (hasPostNotif) "✓ Alerts" else "✗ Alerts")
+        }
+
+        val missing = mutableListOf<String>()
+        if (!hasNotifAccess) missing.add("Notification Access")
+        if (!hasExactAlarm) missing.add("Exact Alarms")
+        if (!hasPostNotif) missing.add("Notifications")
+
+        if (missing.isNotEmpty()) {
+            cardPermWarning.visibility = View.VISIBLE
+            tvPermWarningText.text = "Missing: ${missing.joinToString(", ")}"
+        } else {
+            cardPermWarning.visibility = View.GONE
         }
 
         tvLogs.text = prefs.getLogs()

@@ -82,6 +82,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_sleep_after_submit", true)
         set(v) = sp.edit().putBoolean("auto_sleep_after_submit", v).apply()
 
+    var notifyOnWake: Boolean
+        get() = sp.getBoolean("notify_on_wake", true)
+        set(v) = sp.edit().putBoolean("notify_on_wake", v).apply()
+
     var checkInEnabled: Boolean
         get() = sp.getBoolean("checkin_enabled", true)
         set(v) = sp.edit().putBoolean("checkin_enabled", v).apply()
@@ -119,6 +123,13 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("last_submitted_date_key", v).apply()
 
     fun isDiscoveryActive(): Boolean = System.currentTimeMillis() < discoveryUntilMs
+
+    fun updateWeekendAvailability(sat: String, sun: String) {
+        sp.edit()
+            .putString("p_sat", sat)
+            .putString("p_sun", sun)
+            .apply()
+    }
 
     fun saveProfile(p: FormProfile) {
         sp.edit()
@@ -172,7 +183,7 @@ class Prefs(context: Context) {
 
     fun appendLog(msg: String) {
         val ts = SimpleDateFormat("dd MMM HH:mm:ss", Locale.US).format(Date())
-        val line = "[$ts] $msg"
+        val line = "[$ts]$msg"
         val existing = sp.getString("logs", "") ?: ""
         val lines = (listOf(line) + existing.lines().filter { it.isNotBlank() }).take(30)
         sp.edit().putString("logs", lines.joinToString("\n")).apply()

@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,7 @@ class WhatsAppWatcherService : NotificationListenerService() {
             """https?://(?:forms\.gle/[A-Za-z0-9_-]+|docs\.google\.com/forms/[^\s]+)"""
         )
         private val WHATSAPP_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
+        private const val MAX_ATTEMPTS = 3
     }
 
     override fun onListenerConnected() {
@@ -71,10 +73,8 @@ class WhatsAppWatcherService : NotificationListenerService() {
         val extras = sbn.notification.extras ?: return
         val convTitle = extras.getCharSequence("android.conversationTitle")?.toString() ?: ""
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val text = bigText ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
-
         val chatHeader = if (convTitle.isNotBlank()) convTitle else title.substringBefore(":").trim()
+
         val prefs = Prefs(this)
 
         if (prefs.isDiscoveryActive() && chatHeader.isNotBlank()) {
@@ -103,18 +103,20 @@ class WhatsAppWatcherService : NotificationListenerService() {
         }
         if (!matchesGroup) return
 
+        val candidateMessages = extractAllMessages(sbn)
+        if (candidateMessages.isEmpty()) return
+
         val keyword = prefs.keywordFilter.trim()
-        if (keyword.isNotEmpty() && !text.contains(keyword, ignoreCase = true)) return
+        val matchedUrl = findMatchingUrl(candidateMessages, keyword) ?: return
 
-        val url = FORM_REGEX.find(text)?.value ?: return
-        if (prefs.isUrlProcessed(url)) return
-        if (!inFlightUrls.add(url)) return
+        if (prefs.isUrlProcessed(matchedUrl)) return
+        if (!inFlightUrls.add(matchedUrl)) return
 
-        prefs.appendLog("Detected form link in $chatHeader: $url")
+        prefs.appendLog("Detected form link in $chatHeader: $matchedUrl")
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AutoFill::SubmitLock")
-        wakeLock.acquire(60_000L)
+        wakeLock.acquire(100_000L)
 
         scope.launch {
             try {
@@ -123,12 +125,24 @@ class WhatsAppWatcherService : NotificationListenerService() {
                 delay(delaySec * 1000L)
 
                 val profile = prefs.loadProfile()
-                val result = FormSubmitter.submitForm(url, profile, dryRun = false)
+                var lastResult = SubmitResult(false, "Unknown error")
 
-                if (result.success) {
-                    prefs.markUrlProcessed(url)
+                for (attempt in 1..MAX_ATTEMPTS) {
+                    if (attempt > 1) {
+                        prefs.appendLog("Retry $attempt/$MAX_ATTEMPTS in 5s...")
+                        delay(5_000L)
+                    }
+                    lastResult = FormSubmitter.submitForm(matchedUrl, profile, dryRun = false)
+                    if (lastResult.success || !lastResult.retryable) {
+                        break
+                    }
+                    prefs.appendLog("Attempt $attempt failed (${lastResult.message})")
+                }
+
+                if (lastResult.success) {
+                    prefs.markUrlProcessed(matchedUrl)
                     prefs.lastSubmittedDateKey = Prefs.todayDateKey()
-                    prefs.appendLog("SUCCESS: Submitted form ($url)")
+                    prefs.appendLog("SUCCESS: Submitted form ($matchedUrl)")
 
                     NotificationHelper.showSubmittedNotification(
                         this@WhatsAppWatcherService,
@@ -139,22 +153,65 @@ class WhatsAppWatcherService : NotificationListenerService() {
                     if (prefs.autoSleepAfterSubmit) {
                         prefs.isMonitoringActive = false
                         prefs.isManualWake = false
+                        prefs.discoveryUntilMs = 0L
                         ScheduleManager.scheduleAll(this@WhatsAppWatcherService)
                         prefs.appendLog("Auto-sleeping until next scheduled day.")
                         goToSleep()
                     }
                 } else {
-                    inFlightUrls.remove(url)
-                    prefs.appendLog("FAILED: ${result.message}")
+                    inFlightUrls.remove(matchedUrl)
+                    prefs.appendLog("FAILED: ${lastResult.message}")
                     NotificationHelper.showFailureNotification(
                         this@WhatsAppWatcherService,
-                        result.message,
-                        url
+                        lastResult.message,
+                        matchedUrl
                     )
                 }
             } finally {
                 if (wakeLock.isHeld) wakeLock.release()
             }
         }
+    }
+
+    private fun extractAllMessages(sbn: StatusBarNotification): List<String> {
+        val list = linkedSetOf<String>()
+
+        // 1. Read every stacked message in WhatsApp MessagingStyle notifications
+        val msgStyle = NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(sbn.notification)
+        msgStyle?.messages?.forEach { msg ->
+            val txt = msg.text?.toString()?.trim()
+            if (!txt.isNullOrEmpty()) list.add(txt)
+        }
+
+        // 2. Fallback to Inbox/BigText/Standard extras
+        val extras = sbn.notification.extras
+        extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { line ->
+            val txt = line?.toString()?.trim()
+            if (!txt.isNullOrEmpty()) list.add(txt)
+        }
+        extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()?.let {
+            if (it.isNotEmpty()) list.add(it)
+        }
+        extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()?.let {
+            if (it.isNotEmpty()) list.add(it)
+        }
+
+        return list.toList()
+    }
+
+    private fun findMatchingUrl(messages: List<String>, keyword: String): String? {
+        // Check newest messages first
+        for (msg in messages.asReversed()) {
+            val matchesKeyword = keyword.isEmpty() || msg.contains(keyword, ignoreCase = true)
+            if (matchesKeyword) {
+                val url = FORM_REGEX.find(msg)?.value
+                if (url != null) return url
+            }
+        }
+        // Secondary pass across combined lines in case WhatsApp split a single message across lines
+        val joined = messages.joinToString("\n")
+        val matchesKeyword = keyword.isEmpty() || joined.contains(keyword, ignoreCase = true)
+        return if (matchesKeyword) FORM_REGEX.find(joined)?.value else null
     }
 }

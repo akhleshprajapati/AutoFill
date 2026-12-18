@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 object NotificationHelper {
     const val CHANNEL_ALERTS = "autofill_alerts"
     const val CHANNEL_CHECKIN = "autofill_checkin"
+    const val CHANNEL_STATUS = "autofill_status"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -33,8 +34,17 @@ object NotificationHelper {
                 description = "Pre-schedule reminder to edit answers or skip a week"
             }
 
+            val statusCh = NotificationChannel(
+                CHANNEL_STATUS,
+                "Wake-Up Status",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Quiet confirmation when scheduled monitoring wakes up"
+            }
+
             nm.createNotificationChannel(alertCh)
             nm.createNotificationChannel(checkInCh)
+            nm.createNotificationChannel(statusCh)
         }
     }
 
@@ -80,12 +90,36 @@ object NotificationHelper {
         nm.notify(1002, notif)
     }
 
+    fun showWakeUpNotification(context: Context) {
+        ensureChannels(context)
+        val prefs = Prefs(context)
+        val p = prefs.loadProfile()
+        val openIntent = PendingIntent.getActivity(
+            context, 102,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val body = "Watching ${prefs.targetGroups} (Sat: ${p.satAvailability} • Sun: ${p.sunAvailability})"
+        val notif = NotificationCompat.Builder(context, CHANNEL_STATUS)
+            .setSmallIcon(R.drawable.ic_stat_autofill)
+            .setContentTitle("Auto Fill Is Awake")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setAutoCancel(true)
+            .setContentIntent(openIntent)
+            .build()
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(1003, notif)
+    }
+
     fun showCheckInNotification(context: Context) {
         ensureChannels(context)
         val prefs = Prefs(context)
         val p = prefs.loadProfile()
         val nextWake = ScheduleManager.getNextWakeDisplay(context)
-        val summary = "Sat: ${p.satAvailability} • Sun: ${p.sunAvailability} • Rooms: ${p.rooms.size}\nNext wake: $nextWake\nWant to change anything before auto-fill runs?"
+        val summary = "Sat: ${p.satAvailability} • Sun: ${p.sunAvailability} • Rooms: ${p.rooms.size}\nNext wake:$nextWake\nWant to change anything before auto-fill runs?"
 
         val editIntent = PendingIntent.getActivity(
             context, 201,

@@ -4,12 +4,14 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class SubmitResult(
     val success: Boolean,
     val message: String,
-    val mappedPreview: List<String> = emptyList()
+    val mappedPreview: List<String> = emptyList(),
+    val retryable: Boolean = false
 )
 
 object FormSubmitter {
@@ -24,6 +26,9 @@ object FormSubmitter {
     private const val UA =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 
+    private val SAT_REGEX = Regex("""\b(sat|saturday)\b""")
+    private val SUN_REGEX = Regex("""\b(sun|sunday)\b""")
+
     fun submitForm(rawUrl: String, profile: FormProfile, dryRun: Boolean): SubmitResult {
         return try {
             val getReq = Request.Builder()
@@ -37,28 +42,34 @@ object FormSubmitter {
 
             client.newCall(getReq).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return SubmitResult(false, "Failed to open form (HTTP ${resp.code})")
+                    val canRetry = resp.code >= 500 || resp.code == 429 || resp.code == 408
+                    return SubmitResult(
+                        false,
+                        "Failed to open form (HTTP ${resp.code})",
+                        retryable = canRetry
+                    )
                 }
                 finalUrl = resp.request.url.toString()
-                html = resp.body?.string() ?: return SubmitResult(false, "Empty form response")
+                html = resp.body?.string()
+                    ?: return SubmitResult(false, "Empty form response", retryable = true)
             }
 
             if (finalUrl.contains("accounts.google.com", ignoreCase = true)) {
-                return SubmitResult(false, "Form requires Google Sign-In")
+                return SubmitResult(false, "Form requires Google Sign-In", retryable = false)
             }
 
             if (html.contains("no longer accepting responses", ignoreCase = true) ||
                 html.contains("closedform", ignoreCase = true)
             ) {
-                return SubmitResult(false, "Form is already closed")
+                return SubmitResult(false, "Form is already closed", retryable = false)
             }
 
             val jsonStr = extractLoadDataJson(html)
-                ?: return SubmitResult(false, "Could not parse Google Form structure")
+                ?: return SubmitResult(false, "Could not parse Google Form structure", retryable = false)
 
             val root = JSONArray(jsonStr)
             val questions = root.optJSONArray(1)?.optJSONArray(1)
-                ?: return SubmitResult(false, "No questions found in form")
+                ?: return SubmitResult(false, "No questions found in form", retryable = false)
 
             val postUrl = extractActionUrl(html) ?: buildPostUrl(finalUrl)
             val fbzx = extractFbzx(html)
@@ -102,7 +113,7 @@ object FormSubmitter {
                             unmappedRequired.add("$title (Profile Full Name is empty)")
                         } else {
                             formBody.add(key, profile.fullName)
-                            preview.add("$title -> ${profile.fullName}")
+                            preview.add("$title ->${profile.fullName}")
                         }
                     }
 
@@ -111,26 +122,26 @@ object FormSubmitter {
                             unmappedRequired.add("$title (Profile College Name is empty)")
                         } else {
                             formBody.add(key, profile.collegeName)
-                            preview.add("$title -> ${profile.collegeName}")
+                            preview.add("$title ->${profile.collegeName}")
                         }
                     }
 
-                    lower.contains("sat") -> {
+                    SAT_REGEX.containsMatchIn(lower) -> {
                         val matched = matchOption(profile.satAvailability, options)
                         formBody.add(key, matched)
-                        preview.add("$title -> $matched")
+                        preview.add("$title ->$matched")
                     }
 
-                    lower.contains("sun") -> {
+                    SUN_REGEX.containsMatchIn(lower) -> {
                         val matched = matchOption(profile.sunAvailability, options)
                         formBody.add(key, matched)
-                        preview.add("$title -> $matched")
+                        preview.add("$title ->$matched")
                     }
 
                     lower.contains("background") || lower.contains("stream") -> {
                         val matched = matchOption(profile.background, options)
                         formBody.add(key, matched)
-                        preview.add("$title -> $matched")
+                        preview.add("$title ->$matched")
                     }
 
                     lower.contains("year") || lower.contains("studying") -> {
@@ -138,7 +149,7 @@ object FormSubmitter {
                             unmappedRequired.add("$title (Profile Year is empty)")
                         } else {
                             formBody.add(key, profile.studyingYear)
-                            preview.add("$title -> ${profile.studyingYear}")
+                            preview.add("$title ->${profile.studyingYear}")
                         }
                     }
 
@@ -163,7 +174,7 @@ object FormSubmitter {
                                 unmappedRequired.add("$title (Select at least 1 room or Other text)")
                             }
                         }
-                        preview.add("$title -> ${selectedLabels.joinToString(", ")}")
+                        preview.add("$title ->${selectedLabels.joinToString(", ")}")
                     }
 
                     lower.contains("contact") || lower.contains("phone") || lower.contains("mobile") || lower.contains("number") -> {
@@ -171,14 +182,14 @@ object FormSubmitter {
                             unmappedRequired.add("$title (Profile Contact Number is empty)")
                         } else {
                             formBody.add(key, profile.contactNumber)
-                            preview.add("$title -> ${profile.contactNumber}")
+                            preview.add("$title ->${profile.contactNumber}")
                         }
                     }
 
                     lower.contains("comment") || lower.contains("remark") || lower.contains("note") -> {
                         if (profile.comments.isNotBlank()) {
                             formBody.add(key, profile.comments)
-                            preview.add("$title -> ${profile.comments}")
+                            preview.add("$title ->${profile.comments}")
                         } else {
                             preview.add("$title -> (skipped optional)")
                         }
@@ -198,7 +209,8 @@ object FormSubmitter {
                 return SubmitResult(
                     success = false,
                     message = "Missing required fields: ${unmappedRequired.joinToString("; ")}",
-                    mappedPreview = preview
+                    mappedPreview = preview,
+                    retryable = false
                 )
             }
 
@@ -206,7 +218,8 @@ object FormSubmitter {
                 return SubmitResult(
                     success = true,
                     message = "Dry run OK! Ready to POST to:\n$postUrl",
-                    mappedPreview = preview
+                    mappedPreview = preview,
+                    retryable = false
                 )
             }
 
@@ -233,13 +246,29 @@ object FormSubmitter {
                     ) && !body.contains("This is a required question", ignoreCase = true)
 
                 if (confirmed) {
-                    SubmitResult(true, "Submitted successfully!", preview)
+                    SubmitResult(true, "Submitted successfully!", preview, retryable = false)
                 } else {
-                    SubmitResult(false, "POST returned HTTP ${resp.code} without confirmation text", preview)
+                    val canRetry = resp.code >= 500 || resp.code == 429 || resp.code == 408
+                    SubmitResult(
+                        false,
+                        "POST returned HTTP ${resp.code} without confirmation text",
+                        preview,
+                        retryable = canRetry
+                    )
                 }
             }
+        } catch (e: IOException) {
+            SubmitResult(
+                false,
+                "Network error: ${e.message ?: e.javaClass.simpleName}",
+                retryable = true
+            )
         } catch (e: Exception) {
-            SubmitResult(false, "Error: ${e.message ?: e.javaClass.simpleName}")
+            SubmitResult(
+                false,
+                "Error: ${e.message ?: e.javaClass.simpleName}",
+                retryable = false
+            )
         }
     }
 

@@ -24,6 +24,11 @@ object ScheduleManager {
         val prefs = Prefs(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+        // Auto-expire past skip dates
+        if (prefs.skippedDateKey.isNotBlank() && prefs.skippedDateKey < Prefs.todayDateKey()) {
+            prefs.skippedDateKey = ""
+        }
+
         cancelAlarm(context, am, ACTION_WAKE_MONITOR, REQ_WAKE)
         cancelAlarm(context, am, ACTION_SLEEP_MONITOR, REQ_SLEEP)
         cancelAlarm(context, am, ACTION_WEEKLY_CHECKIN, REQ_CHECKIN)
@@ -134,6 +139,17 @@ object ScheduleManager {
         val formatted = SimpleDateFormat("EEE, dd MMM", Locale.US).format(next.time)
         prefs.appendLog("Skipped run for $formatted")
         return formatted
+    }
+
+    fun clearSkip(context: Context): String {
+        val prefs = Prefs(context)
+        val old = prefs.skippedDateKey
+        prefs.skippedDateKey = ""
+        scheduleAll(context)
+        if (old.isNotBlank()) {
+            prefs.appendLog("Undo skip: restored $old")
+        }
+        return old
     }
 
     fun getNextWakeDisplay(context: Context): String {
