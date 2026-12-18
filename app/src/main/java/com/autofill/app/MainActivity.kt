@@ -98,7 +98,7 @@ class MainActivity : AppCompatActivity() {
         loadStateToUi()
         setupListeners()
         requestPostNotificationsIfNeeded()
-        ScheduleManager.scheduleAll(this)
+        ScheduleManager.scheduleAll(this@MainActivity)
         refreshStatusAndPerms()
     }
 
@@ -284,14 +284,14 @@ class MainActivity : AppCompatActivity() {
         swMasterEnabled.setOnCheckedChangeListener { _, checked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             prefs.masterEnabled = checked
-            ScheduleManager.scheduleAll(this)
+            ScheduleManager.scheduleAll(this@MainActivity)
             refreshStatusAndPerms()
         }
 
         swAutoSleepAfterSubmit.setOnCheckedChangeListener { _, checked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             prefs.autoSleepAfterSubmit = checked
-            ScheduleManager.scheduleAll(this)
+            ScheduleManager.scheduleAll(this@MainActivity)
         }
 
         swNotifyOnWake.setOnCheckedChangeListener { _, checked ->
@@ -303,7 +303,7 @@ class MainActivity : AppCompatActivity() {
             chip.setOnCheckedChangeListener { _, _ ->
                 if (isBindingUi) return@setOnCheckedChangeListener
                 prefs.activeDays = dayChips.filterValues { it.isChecked }.keys
-                ScheduleManager.scheduleAll(this)
+                ScheduleManager.scheduleAll(this@MainActivity)
                 refreshStatusAndPerms()
             }
         }
@@ -313,7 +313,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.wakeHour = h
                 prefs.wakeMinute = m
                 btnWakeTime.text = "Wake: ${formatTime(h, m)}"
-                ScheduleManager.scheduleAll(this)
+                ScheduleManager.scheduleAll(this@MainActivity)
                 refreshStatusAndPerms()
             }, prefs.wakeHour, prefs.wakeMinute, false).show()
         }
@@ -323,7 +323,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.sleepHour = h
                 prefs.sleepMinute = m
                 btnSleepTime.text = "Sleep: ${formatTime(h, m)}"
-                ScheduleManager.scheduleAll(this)
+                ScheduleManager.scheduleAll(this@MainActivity)
                 refreshStatusAndPerms()
             }, prefs.sleepHour, prefs.sleepMinute, false).show()
         }
@@ -332,14 +332,14 @@ class MainActivity : AppCompatActivity() {
         swCheckInEnabled.setOnCheckedChangeListener { _, checked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             prefs.checkInEnabled = checked
-            ScheduleManager.scheduleAll(this)
+            ScheduleManager.scheduleAll(this@MainActivity)
         }
 
         spCheckInDay.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 if (isBindingUi) return
                 prefs.checkInDay = pos + 1
-                ScheduleManager.scheduleAll(this)
+                ScheduleManager.scheduleAll(this@MainActivity)
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -350,7 +350,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.checkInHour = h
                 prefs.checkInMinute = m
                 btnCheckInTime.text = formatTime(h, m)
-                ScheduleManager.scheduleAll(this)
+                ScheduleManager.scheduleAll(this@MainActivity)
             }, prefs.checkInHour, prefs.checkInMinute, false).show()
         }
 
