@@ -15,10 +15,12 @@ object ScheduleManager {
     const val ACTION_WAKE_MONITOR = "com.autofill.app.ACTION_WAKE_MONITOR"
     const val ACTION_SLEEP_MONITOR = "com.autofill.app.ACTION_SLEEP_MONITOR"
     const val ACTION_WEEKLY_CHECKIN = "com.autofill.app.ACTION_WEEKLY_CHECKIN"
+    const val ACTION_VERIFY_WAKE = "com.autofill.app.ACTION_VERIFY_WAKE"
 
     private const val REQ_WAKE = 3001
     private const val REQ_SLEEP = 3002
     private const val REQ_CHECKIN = 3003
+    private const val REQ_VERIFY_WAKE = 3004
 
     fun scheduleAll(context: Context) {
         val prefs = Prefs(context)
@@ -37,12 +39,23 @@ object ScheduleManager {
             if (isCurrentlyInsideScheduledWindow(prefs)) {
                 prefs.isMonitoringActive = true
                 requestServiceWake(context)
-                val sleepCal = todayAt(prefs.sleepHour, prefs.sleepMinute)
-                if (sleepCal.timeInMillis > System.currentTimeMillis()) {
-                    setExactAlarm(context, am, sleepCal.timeInMillis, ACTION_SLEEP_MONITOR, REQ_SLEEP)
+
+                var effectiveSleepMs = todayAt(prefs.sleepHour, prefs.sleepMinute).timeInMillis
+                val nowMs = System.currentTimeMillis()
+                if (prefs.autoSleepAfterSubmit &&
+                    prefs.lastSubmittedDateKey == Prefs.todayDateKey() &&
+                    prefs.postSubmitSleepAtMs > nowMs
+                ) {
+                    effectiveSleepMs = minOf(effectiveSleepMs, prefs.postSubmitSleepAtMs)
+                }
+
+                if (effectiveSleepMs > nowMs) {
+                    setExactAlarm(context, am, effectiveSleepMs, ACTION_SLEEP_MONITOR, REQ_SLEEP)
                 }
             } else if (!prefs.isManualWake && !prefs.isDiscoveryActive()) {
                 prefs.isMonitoringActive = false
+                prefs.wakeAlertPending = false
+                cancelWakeVerification(context)
                 WhatsAppWatcherService.activeInstance?.goToSleep()
             }
 
@@ -52,6 +65,8 @@ object ScheduleManager {
             }
         } else if (!prefs.isManualWake && !prefs.isDiscoveryActive()) {
             prefs.isMonitoringActive = false
+            prefs.wakeAlertPending = false
+            cancelWakeVerification(context)
             WhatsAppWatcherService.activeInstance?.goToSleep()
         }
 
@@ -61,25 +76,35 @@ object ScheduleManager {
         }
     }
 
-    fun isCurrentlyInsideScheduledWindow(prefs: Prefs): Boolean {
+    fun isScheduledDayToday(prefs: Prefs): Boolean {
         if (!prefs.masterEnabled) return false
-        val now = Calendar.getInstance()
-        val todayDow = now.get(Calendar.DAY_OF_WEEK)
+        val todayDow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         if (!prefs.activeDays.contains(todayDow)) return false
+        return prefs.skippedDateKey != Prefs.todayDateKey()
+    }
 
+    fun isCurrentlyInsideScheduledWindow(prefs: Prefs): Boolean {
+        if (!isScheduledDayToday(prefs)) return false
+
+        val nowMs = System.currentTimeMillis()
         val todayKey = Prefs.todayDateKey()
-        if (prefs.skippedDateKey == todayKey) return false
-        if (prefs.autoSleepAfterSubmit && prefs.lastSubmittedDateKey == todayKey) return false
 
-        val nowMins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-        val wakeMins = prefs.wakeHour * 60 + prefs.wakeMinute
-        val sleepMins = prefs.sleepHour * 60 + prefs.sleepMinute
-        return nowMins in wakeMins until sleepMins
+        // If already submitted today and auto-sleep is on, stay awake only during the 45-min repost grace window
+        if (prefs.autoSleepAfterSubmit && prefs.lastSubmittedDateKey == todayKey) {
+            return prefs.postSubmitSleepAtMs > 0L && nowMs < prefs.postSubmitSleepAtMs
+        }
+
+        // Prevent early-alarm self-kill (e.g., 04:59:58 firing for 05:00:00)
+        if (nowMs < prefs.wakeGraceUntilMs) return true
+
+        val wakeMs = todayAt(prefs.wakeHour, prefs.wakeMinute).timeInMillis
+        val sleepMs = todayAt(prefs.sleepHour, prefs.sleepMinute).timeInMillis
+        return nowMs in wakeMs until sleepMs
     }
 
     fun computeNextWakeCalendar(prefs: Prefs): Calendar? {
         if (prefs.activeDays.isEmpty()) return null
-        val now = Calendar.getInstance()
+        val nowMs = System.currentTimeMillis()
         val todayKey = Prefs.todayDateKey()
 
         for (offset in 0..14) {
@@ -94,8 +119,9 @@ object ScheduleManager {
             val key = Prefs.dateKeyFor(candidate)
             if (!prefs.activeDays.contains(dow)) continue
             if (key == prefs.skippedDateKey) continue
+            if (key == todayKey && nowMs < prefs.wakeGraceUntilMs) continue
             if (prefs.autoSleepAfterSubmit && key == todayKey && prefs.lastSubmittedDateKey == todayKey) continue
-            if (candidate.timeInMillis <= now.timeInMillis) continue
+            if (candidate.timeInMillis <= nowMs) continue
             return candidate
         }
         return null
@@ -120,6 +146,23 @@ object ScheduleManager {
         return Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 7) }
     }
 
+    fun scheduleWakeVerification(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        cancelAlarm(context, am, ACTION_VERIFY_WAKE, REQ_VERIFY_WAKE)
+        setExactAlarm(
+            context,
+            am,
+            System.currentTimeMillis() + 25_000L,
+            ACTION_VERIFY_WAKE,
+            REQ_VERIFY_WAKE
+        )
+    }
+
+    fun cancelWakeVerification(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        cancelAlarm(context, am, ACTION_VERIFY_WAKE, REQ_VERIFY_WAKE)
+    }
+
     fun skipUpcomingRun(context: Context): String {
         val prefs = Prefs(context)
         val next = if (isCurrentlyInsideScheduledWindow(prefs)) {
@@ -133,6 +176,10 @@ object ScheduleManager {
         prefs.skippedDateKey = key
         if (key == Prefs.todayDateKey()) {
             prefs.isMonitoringActive = false
+            prefs.wakeGraceUntilMs = 0L
+            prefs.postSubmitSleepAtMs = 0L
+            prefs.wakeAlertPending = false
+            cancelWakeVerification(context)
             WhatsAppWatcherService.activeInstance?.goToSleep()
         }
         scheduleAll(context)

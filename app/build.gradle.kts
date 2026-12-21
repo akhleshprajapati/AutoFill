@@ -11,11 +11,28 @@ android {
         applicationId = "com.autofill.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.1"
+    }
+
+    val fixedKs = file("autofill-debug.jks")
+    signingConfigs {
+        if (fixedKs.exists()) {
+            create("fixedDebug") {
+                storeFile = fixedKs
+                storePassword = "autofill_local_pass"
+                keyAlias = "autofill"
+                keyPassword = "autofill_local_pass"
+            }
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            if (fixedKs.exists()) {
+                signingConfig = signingConfigs.getByName("fixedDebug")
+            }
+        }
         release {
             isMinifyEnabled = false
         }

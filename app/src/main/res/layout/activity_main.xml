@@ -6,7 +6,7 @@
     android:background="@color/bg_dark"
     android:orientation="vertical">
 
-    <!-- TOP APP BAR -->
+    <!-- TOP BAR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- PERMISSION WARNING (AUTO-HIDES WHEN ALL 3 ARE GRANTED) -->
+                <!-- MISSING PERMISSIONS WARNING (AUTO-HIDES) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardPermWarning"
                     android:layout_width="match_parent"
@@ -96,19 +96,64 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Open Permissions in Settings" />
+                            android:text="Fix Permissions" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- INCOMPLETE PROFILE WARNING (AUTO-HIDES) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardProfileWarning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="#282012"
+                    app:cardCornerRadius="16dp"
+                    app:strokeColor="@color/amber_warn"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Complete Your Profile First"
+                            android:textColor="@color/amber_warn"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Add your Full Name and Contact Number in Profile so forms can submit automatically."
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFinishProfileQuick"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Open Profile" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- HERO STATUS CARD -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardHeroStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    app:cardCornerRadius="20dp"
+                    app:strokeColor="@color/violet_primary"
+                    app:strokeWidth="1.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -129,8 +174,8 @@
                             android:id="@+id/tvStatusDetails"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:lineSpacingExtra="3dp"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="4dp"
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
 
@@ -140,17 +185,17 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
-                            android:text="Skip Upcoming Wednesday" />
+                            android:text="Skip Upcoming Run" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- QUICK WEEKEND AVAILABILITY CARD (AUTO-SAVES) -->
+                <!-- 1-TAP WEEKEND AVAILABILITY CARD -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -172,7 +217,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Changes save automatically"
+                            android:text="Tap once — saves automatically"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -181,26 +226,94 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:text="Saturday"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
-                        <Spinner
-                            android:id="@+id/spHomeSat"
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/cgHomeSat"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp" />
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSatFull"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Full Day" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSatFirst"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1st Half" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSatSecond"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2nd Half" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSatOff"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Not Available" />
+                        </com.google.android.material.chip.ChipGroup>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="10dp"
                             android:text="Sunday"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
-                        <Spinner
-                            android:id="@+id/spHomeSun"
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/cgHomeSun"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp" />
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSunFull"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Full Day" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSunFirst"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1st Half" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSunSecond"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2nd Half" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipSunOff"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Not Available" />
+                        </com.google.android.material.chip.ChipGroup>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -209,7 +322,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -219,20 +332,40 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Recent Activity"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Recent Activity"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnClearLogs"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="10dp"
+                                android:text="Clear"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvLogs"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:fontFamily="monospace"
+                            android:lineSpacingExtra="2dp"
                             android:text="No activity yet."
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
@@ -253,7 +386,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -266,73 +399,145 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
                             android:text="Your Volunteer Details"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
-                        <EditText
-                            android:id="@+id/etFullName"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginBottom="10dp"
                             android:hint="Your Full Name *"
-                            android:inputType="textPersonName"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
 
-                        <EditText
-                            android:id="@+id/etCollegeName"
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etFullName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPersonName"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="10dp"
                             android:hint="College Name *"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etCollegeName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="2dp"
                             android:text="Background *"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
-                        <Spinner
-                            android:id="@+id/spBackground"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp" />
-
-                        <EditText
-                            android:id="@+id/etYear"
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/cgBackground"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:hint="Currently studying year (e.g. 1st Year) *"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            android:layout_marginTop="4dp"
+                            android:layout_marginBottom="10dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
 
-                        <EditText
-                            android:id="@+id/etContact"
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipBgScience"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Science" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipBgNonScience"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Non-science" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipBgObserver"
+                                style="@style/Widget.Material3.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Observer" />
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="10dp"
+                            android:hint="Studying Year (e.g. 1st Year) *"
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etYear"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
                             android:hint="Contact Number *"
-                            android:inputType="phone"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
 
-                        <EditText
-                            android:id="@+id/etComments"
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etContact"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="phone"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
                             android:hint="Comments if any (optional)"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etComments"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -341,7 +546,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="14dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -359,22 +564,40 @@
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:id="@+id/roomsContainer"
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:orientation="vertical" />
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="Tap all rooms you have explained (or fill Other below)"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
 
-                        <EditText
-                            android:id="@+id/etOtherRoom"
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/cgRooms"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginBottom="10dp"
+                            app:chipSpacingHorizontal="6dp"
+                            app:chipSpacingVertical="4dp" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
                             android:hint="Other room text (e.g. observer)"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etOtherRoom"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -401,7 +624,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -414,45 +637,56 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
                             android:text="Target WhatsApp Group"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
-                        <EditText
-                            android:id="@+id/etTargetGroups"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:hint="e.g. Curiouscity Volunteers"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            android:layout_marginBottom="10dp"
+                            android:hint="Group name (e.g. Curiouscity Volunteers)"
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Required keyword in message (optional):"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTargetGroups"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                        <EditText
-                            android:id="@+id/etKeywordFilter"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="VOLUNTEERS FOR THIS WEEKEND"
-                            android:inputType="text"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            android:hint="Required keywords (comma = OR, optional)"
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etKeywordFilter"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSaveTarget"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Save Group &amp; Keyword" />
+                            android:layout_marginTop="10dp"
+                            android:text="Save Group &amp; Keywords" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -462,7 +696,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -492,7 +726,8 @@
                             android:id="@+id/chipGroupDays"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp">
+                            android:layout_marginTop="6dp"
+                            app:chipSpacingHorizontal="6dp">
 
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chipMon"
@@ -575,14 +810,14 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Sleep right after submitting"
+                            android:text="Auto-sleep 45 min after submit (catches reposts)"
                             android:textColor="@color/text_primary" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/swNotifyOnWake"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Quiet alert when wake-up starts"
+                            android:text="Quiet alert when wake-up is verified"
                             android:textColor="@color/text_primary" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -593,7 +828,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -657,7 +892,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -736,7 +971,7 @@
                     android:layout_marginTop="6dp"
                     android:visibility="gone"
                     app:cardBackgroundColor="@color/card_dark"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="20dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
@@ -761,6 +996,15 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:text="Wake Now (Manual Test)" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRestoreDefaults"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Restore Curiouscity Wed 5:00 AM Defaults"
+                            android:textSize="12sp" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -788,23 +1032,32 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
-                        <EditText
-                            android:id="@+id/etTestUrl"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:hint="Paste forms.gle link for Dry-Run"
-                            android:inputType="textUri"
-                            android:text="https://forms.gle/ZgJCYz3vNE3oDa4u5"
-                            android:textColor="@color/text_primary"
-                            android:textColorHint="@color/text_secondary" />
+                            app:boxCornerRadiusBottomEnd="12dp"
+                            app:boxCornerRadiusBottomStart="12dp"
+                            app:boxCornerRadiusTopEnd="12dp"
+                            app:boxCornerRadiusTopStart="12dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTestUrl"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textUri"
+                                android:text="https://forms.gle/ZgJCYz3vNE3oDa4u5"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDryRunTest"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
+                            android:layout_marginTop="8dp"
                             android:text="Dry-Run Parser Test (No Submit)" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

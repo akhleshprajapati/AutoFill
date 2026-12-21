@@ -23,6 +23,8 @@ class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("autofill_prefs", Context.MODE_PRIVATE)
 
     companion object {
+        const val DEFAULT_KEYWORDS = "VOLUNTEERS FOR THIS WEEKEND, availability form"
+
         val ALL_ROOMS = listOf(
             "Kids Zone", "Bubbles", "Animals", "Illusion", "Dark room",
             "Senses", "Sound", "Escape rooms", "EM", "Static", "Light"
@@ -53,7 +55,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("target_groups", v.trim()).apply()
 
     var keywordFilter: String
-        get() = sp.getString("keyword_filter", "VOLUNTEERS FOR THIS WEEKEND") ?: ""
+        get() = sp.getString("keyword_filter", DEFAULT_KEYWORDS) ?: DEFAULT_KEYWORDS
         set(v) = sp.edit().putString("keyword_filter", v.trim()).apply()
 
     var activeDays: Set<Int>
@@ -102,6 +104,7 @@ class Prefs(context: Context) {
         get() = sp.getInt("checkin_minute", 0)
         set(v) = sp.edit().putInt("checkin_minute", v).apply()
 
+    // Runtime & verification flags
     var isMonitoringActive: Boolean
         get() = sp.getBoolean("is_monitoring_active", false)
         set(v) = sp.edit().putBoolean("is_monitoring_active", v).apply()
@@ -121,6 +124,18 @@ class Prefs(context: Context) {
     var lastSubmittedDateKey: String
         get() = sp.getString("last_submitted_date_key", "") ?: ""
         set(v) = sp.edit().putString("last_submitted_date_key", v).apply()
+
+    var postSubmitSleepAtMs: Long
+        get() = sp.getLong("post_submit_sleep_at_ms", 0L)
+        set(v) = sp.edit().putLong("post_submit_sleep_at_ms", v).apply()
+
+    var wakeGraceUntilMs: Long
+        get() = sp.getLong("wake_grace_until_ms", 0L)
+        set(v) = sp.edit().putLong("wake_grace_until_ms", v).apply()
+
+    var wakeAlertPending: Boolean
+        get() = sp.getBoolean("wake_alert_pending", false)
+        set(v) = sp.edit().putBoolean("wake_alert_pending", v).apply()
 
     fun isDiscoveryActive(): Boolean = System.currentTimeMillis() < discoveryUntilMs
 
@@ -185,7 +200,7 @@ class Prefs(context: Context) {
         val ts = SimpleDateFormat("dd MMM HH:mm:ss", Locale.US).format(Date())
         val line = "[$ts]$msg"
         val existing = sp.getString("logs", "") ?: ""
-        val lines = (listOf(line) + existing.lines().filter { it.isNotBlank() }).take(30)
+        val lines = (listOf(line) + existing.lines().filter { it.isNotBlank() }).take(35)
         sp.edit().putString("logs", lines.joinToString("\n")).apply()
     }
 
